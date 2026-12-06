@@ -7,7 +7,6 @@ stages:
       hash: md5
       md5: 3586e9c1cb117a645b062deae6a961c2
       size: 555610
-      isexec: true
     - path: src/config.py
       hash: md5
       md5: 164ff3df1048d51a8a7f6f11e3f651d6

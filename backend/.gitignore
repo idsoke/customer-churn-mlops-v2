@@ -11,18 +11,15 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
-# Data
+# Data: the raw dataset is tracked by DVC (see data/raw/*.dvc)
 data/raw/*
 !data/raw/.gitkeep
 !data/raw/*.dvc
 
-# Models
+# Models: outputs of the train stage, tracked by DVC (see dvc.lock)
 models/*
 !models/.gitkeep
 !models/*.dvc
-!models/churn_model.pkl
-!models/feature_columns.json
-!models/threshold.json
 
 # Environment variables
 .env
@@ -38,3 +35,6 @@ models/*
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Editable install metadata
+*.egg-info/

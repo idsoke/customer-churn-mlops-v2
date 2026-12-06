@@ -1,0 +1,7 @@
+# FastAPI Cloud leaves out what .gitignore ignores. The model files are ignored
+# by Git because DVC tracks them, but the API needs them: deploy them anyway.
+# Run `dvc pull` before `fastapi deploy` so that they are present.
+!models/
+!models/churn_model.pkl
+!models/feature_columns.json
+!models/threshold.json
