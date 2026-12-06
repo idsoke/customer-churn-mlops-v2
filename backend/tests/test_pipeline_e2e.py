@@ -19,6 +19,9 @@ import pytest
 import preprocess
 import train
 from config import DATA_DIR as REAL_RAW_DATA_DIR
+from config import METRICS_PATH as REAL_METRICS_PATH
+from config import MODEL_DIR as REAL_MODEL_DIR
+from config import MODEL_PATH as REAL_MODEL_PATH
 
 RAW_FILE = "E Commerce Dataset.xlsx"
 
@@ -30,7 +33,8 @@ def pipeline_env(tmp_path, monkeypatch):
     shutil.copy(REAL_RAW_DATA_DIR / RAW_FILE, raw_dir / RAW_FILE)
 
     processed_dir = tmp_path / "processed"
-    model_path = tmp_path / "models" / "churn_model.pkl"
+    model_dir = tmp_path / "models"
+    model_path = model_dir / "churn_model.pkl"
     metrics_path = tmp_path / "metrics.json"
 
     params_path = tmp_path / "params.yaml"
@@ -57,14 +61,29 @@ train:
     monkeypatch.setattr(train, "TRAIN_DATA_PATH", processed_dir / "train.csv")
     monkeypatch.setattr(train, "TEST_DATA_PATH", processed_dir / "test.csv")
     monkeypatch.setattr(train, "MODEL_PATH", model_path)
+    monkeypatch.setattr(train, "FEATURE_COLUMNS_PATH", model_dir / "feature_columns.json")
+    monkeypatch.setattr(train, "THRESHOLD_PATH", model_dir / "threshold.json")
     monkeypatch.setattr(train, "METRICS_PATH", metrics_path)
     monkeypatch.setattr(train, "PARAMS_PATH", params_path)
 
     return {
         "processed_dir": processed_dir,
+        "model_dir": model_dir,
         "model_path": model_path,
         "metrics_path": metrics_path,
     }
+
+
+@pytest.fixture
+def real_artifacts():
+    """Isi artefak pipeline asli, untuk memastikan test tidak menimpanya."""
+    paths = [
+        REAL_MODEL_PATH,
+        REAL_MODEL_DIR / "feature_columns.json",
+        REAL_MODEL_DIR / "threshold.json",
+        REAL_METRICS_PATH,
+    ]
+    return {path: path.read_bytes() if path.exists() else None for path in paths}
 
 
 def test_preprocess_stage_produces_clean_train_test_csv(pipeline_env):
@@ -121,3 +140,14 @@ def test_full_pipeline_end_to_end(pipeline_env):
     metrics = json.loads(pipeline_env["metrics_path"].read_text())
     # Model harus jauh lebih baik dari tebakan acak pada dataset ini.
     assert metrics["roc_auc"] > 0.8
+
+
+def test_pipeline_leaves_real_artifacts_untouched(pipeline_env, real_artifacts):
+    """Model, threshold, daftar fitur dan metrics asli dipakai API: test tidak boleh menimpanya."""
+    preprocess.main()
+    train.main()
+
+    assert (pipeline_env["model_dir"] / "feature_columns.json").exists()
+    assert (pipeline_env["model_dir"] / "threshold.json").exists()
+    for path, content in real_artifacts.items():
+        assert (path.read_bytes() if path.exists() else None) == content, f"{path} ditimpa oleh test"
