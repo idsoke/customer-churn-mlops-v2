@@ -11,10 +11,8 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
-# Data: the raw dataset is tracked by DVC (see data/raw/*.dvc)
-data/raw/*
-!data/raw/.gitkeep
-!data/raw/*.dvc
+# Data: the raw dataset is tracked by DVC and ignored in data/raw/.gitignore.
+# Do not ignore data/raw/* here: DVC would then miss data/raw/*.dvc.
 
 # Models: outputs of the train stage, tracked by DVC (see dvc.lock)
 models/*

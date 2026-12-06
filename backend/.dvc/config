@@ -1,4 +1,4 @@
 [core]
     remote = origin
 ['remote "origin"']
-    url = https://dagshub.com/idsoke/customer-churn-mlops-v2.dvc
+    url = https://huggingface.co/datasets/idrisnotebook/customer-churn-dvc/resolve/main
