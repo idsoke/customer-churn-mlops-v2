@@ -1,0 +1,9 @@
+.venv/
+.dvc/cache/
+.dvc/tmp/
+data/
+notebooks/
+tests/
+**/__pycache__/
+*.egg-info/
+.env
