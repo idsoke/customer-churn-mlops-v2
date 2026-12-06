@@ -38,12 +38,12 @@
     </div>
     <div class="hero-metric panel">
       <div class="metric-label">Performa Model (F1-Score)</div>
-      <div class="metric-value display">{{ modelInfo() ? (modelInfo()!.f1 * 100).toFixed(1) + '%' : '–' }}</div>
-      <div class="metric-sub">Diukur pada data uji (test set)</div>
+      <div class="metric-value display">{{ (modelInfo().f1 * 100).toFixed(1) }}%</div>
+      <div class="metric-sub">Diukur pada data uji (test set){{ metricsLive() ? '' : ' · dari metrics.json' }}</div>
       <dl class="metric-rows">
-        <div><dt>Accuracy</dt><dd>{{ modelInfo() ? (modelInfo()!.accuracy * 100).toFixed(1) + '%' : '–' }}</dd></div>
-        <div><dt>Precision</dt><dd>{{ modelInfo() ? (modelInfo()!.precision * 100).toFixed(1) + '%' : '–' }}</dd></div>
-        <div><dt>Recall</dt><dd>{{ modelInfo() ? (modelInfo()!.recall * 100).toFixed(1) + '%' : '–' }}</dd></div>
+        <div><dt>Accuracy</dt><dd>{{ (modelInfo().accuracy * 100).toFixed(1) }}%</dd></div>
+        <div><dt>Precision</dt><dd>{{ (modelInfo().precision * 100).toFixed(1) }}%</dd></div>
+        <div><dt>Recall</dt><dd>{{ (modelInfo().recall * 100).toFixed(1) }}%</dd></div>
       </dl>
     </div>
   </section>
@@ -209,11 +209,11 @@
 
   <div class="stats-head"><h3>Performa Model</h3><span>Diukur pada data uji (test set)</span></div>
   <section class="dashboard">
-    <div class="mini"><div class="k">Accuracy</div><div class="v">{{ modelInfo() ? (modelInfo()!.accuracy * 100).toFixed(1) + '%' : '–' }}</div></div>
-    <div class="mini"><div class="k">Precision</div><div class="v">{{ modelInfo() ? (modelInfo()!.precision * 100).toFixed(1) + '%' : '–' }}</div></div>
-    <div class="mini"><div class="k">Recall</div><div class="v">{{ modelInfo() ? (modelInfo()!.recall * 100).toFixed(1) + '%' : '–' }}</div></div>
-    <div class="mini"><div class="k">F1-Score</div><div class="v">{{ modelInfo() ? (modelInfo()!.f1 * 100).toFixed(1) + '%' : '–' }}</div></div>
-    <div class="mini"><div class="k">ROC-AUC</div><div class="v">{{ modelInfo() ? (modelInfo()!.roc_auc * 100).toFixed(1) + '%' : '–' }}</div></div>
+    <div class="mini"><div class="k">Accuracy</div><div class="v">{{ (modelInfo().accuracy * 100).toFixed(1) }}%</div></div>
+    <div class="mini"><div class="k">Precision</div><div class="v">{{ (modelInfo().precision * 100).toFixed(1) }}%</div></div>
+    <div class="mini"><div class="k">Recall</div><div class="v">{{ (modelInfo().recall * 100).toFixed(1) }}%</div></div>
+    <div class="mini"><div class="k">F1-Score</div><div class="v">{{ (modelInfo().f1 * 100).toFixed(1) }}%</div></div>
+    <div class="mini"><div class="k">ROC-AUC</div><div class="v">{{ (modelInfo().roc_auc * 100).toFixed(1) }}%</div></div>
   </section>
   <p class="footer">Prediksi dihasilkan oleh model Random Forest yang dilatih lewat pipeline DVC, disajikan lewat API FastAPI di <code>http://localhost:8000</code>.</p>
 </main>

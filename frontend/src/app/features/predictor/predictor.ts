@@ -2,6 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Churn } from '../../core/churn';
 import type { CustomerData, ModelInfo, PredictionResponse } from '../../core/churn.models';
+// Metrics of the deployed model (backend/metrics.json), shown until the API answers:
+// the API can take several seconds to wake up. CI checks that the copy is current.
+import buildMetrics from '../../core/model-metrics.json';
 
 type RiskTone = 'green' | 'amber' | 'red';
 
@@ -74,7 +77,9 @@ export class Predictor {
   readonly apiOnline = signal<boolean | null>(null);
   readonly errorMessage = signal('');
   readonly result = signal<PredictionResponse | null>(null);
-  readonly modelInfo = signal<ModelInfo | null>(null);
+  readonly modelInfo = signal<ModelInfo>(buildMetrics);
+  /** True once the metrics come from the API rather than from the build. */
+  readonly metricsLive = signal(false);
   readonly showToast = signal(false);
 
   readonly percentage = computed(() => Math.round((this.result()?.churn_probability ?? 0) * 100));
@@ -156,6 +161,7 @@ export class Predictor {
     this.churn.getModelInfo().subscribe({
       next: (info) => {
         this.modelInfo.set(info);
+        this.metricsLive.set(true);
         this.apiOnline.set(true);
       },
       error: () => this.apiOnline.set(false),
