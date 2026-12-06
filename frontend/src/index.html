@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="utf-8">
   <title>Customer Churn Predictor</title>
+  <meta name="description" content="Prediksi risiko pelanggan e-commerce berhenti (churn) dengan model Random Forest, dari pipeline MLOps dengan DVC, FastAPI dan Angular.">
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -11,6 +12,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <app-root></app-root>
+  <!-- Shown until the app starts, and to clients that do not run JavaScript.
+       Angular replaces the content of <app-root> when it bootstraps. -->
+  <app-root>
+    <main style="max-width: 720px; margin: 48px auto; padding: 0 24px; font-family: Inter, system-ui, sans-serif; line-height: 1.6; color: #1f2937">
+      <h1>Customer Churn Predictor</h1>
+      <p>Prediksi risiko pelanggan e-commerce berhenti berlangganan (<em>churn</em>) dari data aktivitas, kepuasan dan riwayat pesanan, dengan model Random Forest.</p>
+      <p>Memuat aplikasi&hellip;</p>
+      <noscript><p>Aplikasi ini membutuhkan JavaScript.</p></noscript>
+      <p>
+        Kode, data dan model: <a href="https://github.com/idsoke/customer-churn-mlops-v2">github.com/idsoke/customer-churn-mlops-v2</a><br>
+        API prediksi: <a href="https://customer-churn-mlops.fastapicloud.dev/docs">customer-churn-mlops.fastapicloud.dev/docs</a>
+      </p>
+    </main>
+  </app-root>
 </body>
 </html>
