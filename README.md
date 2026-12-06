@@ -42,7 +42,8 @@ Model memakai `RandomForestClassifier` (200 pohon, `max_depth` 10, `class_weight
 │   ├── models/              # churn_model.pkl, feature_columns.json, threshold.json (dilacak DVC)
 │   ├── notebooks/           # exploratory_analysis.ipynb (EDA)
 │   ├── tests/               # Unit test & end-to-end test pipeline (pytest)
-│   ├── .dvc/config          # DVC remote (DagsHub)
+│   ├── .dvc/config          # DVC remote (dataset publik di Hugging Face)
+│   ├── scripts/dvc-push-hf.sh  # Unggah cache DVC ke remote
 │   ├── dvc.yaml / dvc.lock  # Definisi & lock pipeline: versi data dan model per commit
 │   ├── params.yaml          # Hyperparameter preprocess & train
 │   ├── metrics.json         # Metrik model terakhir
@@ -58,12 +59,12 @@ Setiap versi model bisa ditelusuri ke data, kode dan parameter yang membuatnya, 
 | Yang diversikan | Di mana | Cara melihat |
 | --------------- | ------- | ------------ |
 | **Kode** | Git, satu commit per perubahan | `git log` |
-| **Data** | DVC: hash dataset di `backend/data/raw/*.dvc`, hash train/test di `backend/dvc.lock`; isinya di DVC remote (DagsHub) | `git log -p backend/dvc.lock`, `dvc pull` |
+| **Data** | DVC: hash dataset di `backend/data/raw/*.dvc`, hash train/test di `backend/dvc.lock`; isinya di DVC remote, [dataset publik di Hugging Face](https://huggingface.co/datasets/idrisnotebook/customer-churn-dvc) | `git log -p backend/dvc.lock`, `dvc pull` |
 | **Model** | DVC: hash `churn_model.pkl`, `feature_columns.json`, `threshold.json` di `backend/dvc.lock`, parameter di `params.yaml`, metrik di `metrics.json` | `dvc metrics show`, `dvc params diff v1.0.0` |
 | **Rilis** | Tag Git `vX.Y.Z` pada commit model yang dirilis | `git tag -n9` |
 | **Image** | `ghcr.io/idsoke/customer-churn-api`, di-tag dengan commit SHA lengkap, versi rilis (`1.0.0`, `1.0`) dan `latest` | halaman *Packages* repo, label `org.opencontainers.image.revision` |
 
-Model dan data tidak disimpan di Git. Untuk mengambil versi dari commit mana pun:
+Model dan data tidak disimpan di Git. Remote DVC-nya adalah URL unduhan publik repo dataset Hugging Face `idrisnotebook/customer-churn-dvc`, jadi siapa pun bisa `dvc pull` tanpa akun. Untuk mengambil versi dari commit mana pun:
 
 ```bash
 git checkout v1.0.0          # atau commit lain
@@ -76,7 +77,7 @@ CI (`.github/workflows/mlops.yml`) gagal bila kode, data atau parameter berubah 
 
 1. Ubah `params.yaml`, data atau kode pipeline, lalu jalankan `dvc repro`.
 2. Bandingkan dengan rilis sebelumnya: `dvc metrics diff v1.0.0` dan `dvc params diff v1.0.0`.
-3. Simpan data dan model ke remote, lalu commit hash-nya: `dvc push`, lalu `git commit` untuk `dvc.lock`, `params.yaml` dan `metrics.json`.
+3. Simpan data dan model ke remote, lalu commit hash-nya: `scripts/dvc-push-hf.sh` (setelah `hf auth login`; remote publik ini hanya-baca untuk `dvc push`), lalu `git commit` untuk `dvc.lock`, `params.yaml` dan `metrics.json`.
 4. Salin metrik untuk frontend: `cp backend/metrics.json frontend/src/app/core/model-metrics.json` (cukup lima metrik utamanya; CI mengecek kecocokannya).
 5. Tag rilisnya, misalnya `git tag -a v1.1.0 -m "..."`, lalu `git push --follow-tags`. CI mem-build image `1.1.0` dari tag itu.
 
@@ -212,7 +213,7 @@ Deploy ke Vercel sudah dikonfigurasi lewat `frontend/vercel.json`. Jangan lupa m
 ## Tech stack
 
 - **ML**: pandas, scikit-learn, joblib
-- **MLOps**: DVC (pipeline, params, metrics, remote di DagsHub), GitHub Actions, GHCR, pytest
+- **MLOps**: DVC (pipeline, params, metrics, remote di Hugging Face), GitHub Actions, GHCR, pytest
 - **API**: FastAPI, Pydantic, Uvicorn
 - **Frontend**: Angular 22 (standalone component, signals, reactive forms), Vitest
 

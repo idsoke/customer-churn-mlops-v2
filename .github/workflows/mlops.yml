@@ -9,12 +9,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Read access to the public DVC remote needs no credentials. Pushing does: set
-  # the DAGSHUB_USER and DAGSHUB_TOKEN secrets only if CI ever has to push.
-  DAGSHUB_USER: ${{ secrets.DAGSHUB_USER }}
-  DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
-
 jobs:
   backend:
     name: Backend - data, model and tests
@@ -30,14 +24,9 @@ jobs:
           activate-environment: true
       - name: Install dependencies
         run: uv pip install -e . dvc pyyaml openpyxl pytest
+      # the DVC remote is a public Hugging Face dataset repo: no credentials needed
       - name: Pull the dataset and the model of this commit (DVC)
-        run: |
-          if [ -n "$DAGSHUB_TOKEN" ]; then
-            dvc remote modify --local origin auth basic
-            dvc remote modify --local origin user "$DAGSHUB_USER"
-            dvc remote modify --local origin password "$DAGSHUB_TOKEN"
-          fi
-          dvc pull
+        run: dvc pull
       - name: Check that the model matches the code, data and params (dvc.lock)
         run: |
           dvc status
