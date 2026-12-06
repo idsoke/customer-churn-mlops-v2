@@ -1,0 +1,122 @@
+name: MLOps
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Read access to the public DVC remote needs no credentials. Pushing does: set
+  # the DAGSHUB_USER and DAGSHUB_TOKEN secrets only if CI ever has to push.
+  DAGSHUB_USER: ${{ secrets.DAGSHUB_USER }}
+  DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
+
+jobs:
+  backend:
+    name: Backend - data, model and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+          activate-environment: true
+      - name: Install dependencies
+        run: uv pip install -e . dvc pyyaml openpyxl pytest
+      - name: Pull the dataset and the model of this commit (DVC)
+        run: |
+          if [ -n "$DAGSHUB_TOKEN" ]; then
+            dvc remote modify --local origin auth basic
+            dvc remote modify --local origin user "$DAGSHUB_USER"
+            dvc remote modify --local origin password "$DAGSHUB_TOKEN"
+          fi
+          dvc pull
+      - name: Check that the model matches the code, data and params (dvc.lock)
+        run: |
+          dvc status
+          # any stage listed here was changed without `dvc repro`
+          test -z "$(dvc status --json | tr -d '{} \n')"
+      - name: Show the model metrics
+        run: dvc metrics show
+      - name: Run the tests
+        run: pytest -q tests
+
+  frontend:
+    name: Frontend - tests and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Check that the fallback metrics match backend/metrics.json
+        run: |
+          node -e '
+            const backend = require("../backend/metrics.json");
+            const frontend = require("./src/app/core/model-metrics.json");
+            for (const [key, value] of Object.entries(frontend)) {
+              if (backend[key] !== value) {
+                console.error(`model-metrics.json is stale: ${key} is ${value}, backend/metrics.json has ${backend[key]}`);
+                process.exit(1);
+              }
+            }'
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npm run build
+
+  image:
+    name: API image - build and push to GHCR
+    needs: backend
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+          activate-environment: true
+      - name: Pull the model files (DVC)
+        working-directory: backend
+        run: |
+          uv pip install dvc
+          dvc pull models/churn_model.pkl models/feature_columns.json models/threshold.json
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/customer-churn-api
+          # every image is tagged with its commit; a release tag v1.2.3 also
+          # gives 1.2.3 and 1.2, and main gives latest
+          tags: |
+            type=sha,format=long
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+            REVISION=${{ github.sha }}

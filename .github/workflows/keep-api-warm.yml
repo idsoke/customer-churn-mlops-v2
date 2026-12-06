@@ -1,0 +1,26 @@
+name: Keep the API warm
+
+# The API scales to zero when idle, and the first request after that takes
+# several seconds. Call it regularly during the day so visitors of the demo
+# do not wait. GitHub may delay scheduled runs by some minutes.
+on:
+  schedule:
+    # every 10 minutes, 06:00-23:59 WIB (UTC+7)
+    - cron: "*/10 23 * * *"
+    - cron: "*/10 0-16 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call /health and /model/info
+        run: |
+          for path in health model/info; do
+            curl --fail --silent --show-error --max-time 60 --retry 2 \
+              -o /dev/null -w "$path: %{http_code} in %{time_total}s\n" \
+              "https://customer-churn-mlops.fastapicloud.dev/$path"
+          done
